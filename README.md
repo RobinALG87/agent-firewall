@@ -16,14 +16,9 @@ A local stdio MCP proxy that shows an agent only reviewed tools, checks calls be
 
 **v1.0.0rc3 (Local Release Candidate) · Python 3.10+ · stdlib-only runtime (`dependencies = []`) · MIT · RobinALG87**
 
-```mermaid
-flowchart LR
-    Client["MCP Client<br/>(Claude Code / Codex / Cursor)"] -->|"NDJSON stdio"| Proxy["agent-firewall<br/>Tool Pinning · Policy Gate · Secret Scrubbing"]
-    Proxy -->|"Filtered calls"| Server["Local MCP Server<br/>(Empty env · Reviewed lock)"]
-    Proxy -->|"ACID WAL"| Sup["SQLite Supervisor<br/>(Durable Taint & Checkpoints)"]
-    Proxy -->|"Hash-chained JSONL"| Trace["decisions.jsonl + trace.jsonl"]
-    Trace -.->|"Optional release gate"| Ev["agent-evidence"]
-```
+<p align="center">
+  <img src="docs/assets/architecture.png" alt="agent-firewall architecture — deterministic fail-closed stdio MCP security boundary" width="100%">
+</p>
 
 > **Release status:** Local release candidate only — no package has been published to PyPI yet. Not verified: Linux and macOS, Python 3.10/3.11/3.13/3.14, real MCP clients (Claude Code, Codex, Cursor) and any independent security review. These remain pre-1.0 release gates (see [CHANGELOG.md](CHANGELOG.md) and [docs/PLAN.md](docs/PLAN.md)).
 
