@@ -4,10 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml"><img src="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pypi.org/project/agent-firewall-core/"><img src="https://img.shields.io/pypi/v/agent-firewall-core?include_prereleases&color=orange" alt="PyPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-0%20core%20deps-2ea44f.svg" alt="Zero Core Dependencies">
-  <img src="https://img.shields.io/badge/version-1.0.0rc3-orange.svg" alt="v1.0.0rc3">
 </p>
 
 # agent-firewall
@@ -30,7 +30,14 @@ A notes server advertises 40 tools. Two survive review (`read` and `search`). Re
 
 ## Install
 
-Nothing is published on PyPI yet. From a clone:
+Install the pre-release candidate from PyPI (`--pre` is required for `1.0.0rc3`):
+
+```sh
+python -m pip install --pre agent-firewall-core
+python -m agent_firewall --version
+```
+
+Or from a clone:
 
 ```sh
 python -m pip install .            # or: python -m pip install -e ".[dev]" for development
