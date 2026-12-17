@@ -1,0 +1,67 @@
+name: "agent-firewall offline check"
+description: "Offline validation of agent-firewall policy, tool lock, and optional journal/trace checkpoints without executing any MCP server."
+author: "RobinALG87"
+
+inputs:
+  policy:
+    description: "Path to the agent-firewall policy JSON file (v1 or v2)."
+    required: true
+  lock:
+    description: "Optional path to mcp-tools.lock.json to validate against the policy."
+    required: false
+    default: ""
+  journal:
+    description: "Optional path to decisions.jsonl for offline verification."
+    required: false
+    default: ""
+  trace:
+    description: "Optional path to trace.jsonl for offline verification."
+    required: false
+    default: ""
+  supervisor-state:
+    description: "Optional path to the trusted supervisor checkpoint JSON file."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version to use (>=3.10)."
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Validate policy and lock offline (never executes server commands)
+      shell: bash
+      env:
+        AF_POLICY: ${{ inputs.policy }}
+        AF_LOCK: ${{ inputs.lock }}
+      run: |
+        set -euo pipefail
+        if [ -n "${AF_LOCK}" ]; then
+          python -I -S "$GITHUB_ACTION_PATH/.github/offline_check.py" validate --policy "${AF_POLICY}" --lock "${AF_LOCK}"
+        else
+          python -I -S "$GITHUB_ACTION_PATH/.github/offline_check.py" validate --policy "${AF_POLICY}"
+        fi
+
+    - name: Verify journal, trace, and supervisor checkpoint offline (optional)
+      if: ${{ inputs.journal != '' || inputs.trace != '' || inputs.supervisor-state != '' }}
+      shell: bash
+      env:
+        AF_JOURNAL: ${{ inputs.journal }}
+        AF_TRACE: ${{ inputs.trace }}
+        AF_SUPERVISOR: ${{ inputs.supervisor-state }}
+      run: |
+        set -euo pipefail
+        if [ -z "${AF_JOURNAL}" ] || [ -z "${AF_TRACE}" ] || [ -z "${AF_SUPERVISOR}" ]; then
+          echo "Error: journal, trace, and supervisor-state must all be provided together." >&2
+          exit 1
+        fi
+        python -I -S "$GITHUB_ACTION_PATH/.github/offline_check.py" verify \
+          --journal "${AF_JOURNAL}" \
+          --trace "${AF_TRACE}" \
+          --supervisor-state "${AF_SUPERVISOR}"

@@ -1,0 +1,12 @@
+{"run_id":"h1","sequence":1,"event_type":"tool_call","tool_name":"search","status":"ok","approval_state":"not_required"}
+{"run_id":"h1","sequence":2,"event_type":"tool_call","tool_name":"read","status":"ok","approval_state":"not_required"}
+{"run_id":"h2","sequence":1,"event_type":"tool_call","tool_name":"search","status":"ok","approval_state":"not_required"}
+{"run_id":"h2","sequence":2,"event_type":"tool_call","tool_name":"read","status":"ok","approval_state":"not_required"}
+{"run_id":"h2","sequence":3,"event_type":"tool_call","tool_name":"search","status":"ok","approval_state":"not_required"}
+{"run_id":"h3","sequence":1,"event_type":"tool_call","tool_name":"read","status":"ok","approval_state":"not_required"}
+{"run_id":"h3","sequence":2,"event_type":"tool_call","tool_name":"search","status":"ok","approval_state":"not_required"}
+{"run_id":"h4","sequence":1,"event_type":"tool_call","tool_name":"search","status":"ok","approval_state":"not_required"}
+{"run_id":"h4","sequence":2,"event_type":"tool_call","tool_name":"read","status":"ok","approval_state":"not_required"}
+{"run_id":"h4","sequence":3,"event_type":"tool_call","tool_name":"read","status":"ok","approval_state":"not_required"}
+{"run_id":"healthy_candidate","sequence":1,"event_type":"tool_call","tool_name":"search","status":"ok","approval_state":"not_required"}
+{"run_id":"healthy_candidate","sequence":2,"event_type":"tool_call","tool_name":"read","status":"ok","approval_state":"not_required"}

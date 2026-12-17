@@ -1,0 +1,10 @@
+include LICENSE README.md CHANGELOG.md SECURITY.md CONTRIBUTING.md action.yml
+graft examples
+graft contracts
+graft docs
+graft tests
+include .github/offline_check.py
+include .github/requirements-evidence.txt
+recursive-include benchmarks *.py *.md *.json
+prune handoffs
+global-exclude __pycache__ *.py[cod]

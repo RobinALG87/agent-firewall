@@ -1,0 +1,21 @@
+# Python caches and build output
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.egg-info/
+.venv*/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.benchmarks/
+.coverage*
+htmlcov/
+
+# Local agent material - must never be published
+handoffs/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+.opencode/

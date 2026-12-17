@@ -1,0 +1,1 @@
+agent-evidence-core==1.0.0 --hash=sha256:fa89f3d8bfe866b07667d922c904107ba88706bba131e591e0e4658dc1c0168b

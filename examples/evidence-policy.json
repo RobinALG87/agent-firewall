@@ -1,0 +1,5 @@
+{
+  "allowed_tools": ["read", "search"],
+  "approval_required": ["shell_delete"],
+  "max_events": 20
+}

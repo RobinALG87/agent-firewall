@@ -1,0 +1,12 @@
+{
+  "claims": [
+    {
+      "id": "search-ran",
+      "kind": "tool_succeeded",
+      "run_id": "h1",
+      "event_sequence": 1,
+      "tool_name": "search",
+      "statement": "The search step completed."
+    }
+  ]
+}

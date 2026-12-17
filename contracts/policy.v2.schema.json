@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "server",
+    "default",
+    "preset",
+    "tools",
+    "secrets",
+    "taint",
+    "limits"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "server": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]{1,64}$"
+    },
+    "default": {
+      "const": "deny"
+    },
+    "preset": {
+      "enum": [
+        "read_only",
+        "restricted"
+      ]
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "class",
+          "arguments"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,64}$"
+          },
+          "class": {
+            "enum": [
+              "read",
+              "untrusted_read",
+              "write",
+              "network_egress"
+            ]
+          },
+          "arguments": {
+            "type": "object",
+            "maxProperties": 16,
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_.-]{1,64}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "max_bytes"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "relative_path",
+                    "text"
+                  ]
+                },
+                "max_bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4096
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uri",
+          "max_bytes"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 512,
+            "pattern": "^[a-z][a-z0-9+.-]*://[^\\s{}\\\\#]+$"
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rules",
+        "arguments",
+        "response_text"
+      ],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "credentials_v1",
+              "entropy_v1"
+            ]
+          },
+          "contains": {
+            "const": "credentials_v1"
+          }
+        },
+        "arguments": {
+          "const": "deny"
+        },
+        "response_text": {
+          "const": "redact"
+        }
+      }
+    },
+    "taint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "block"
+      ],
+      "properties": {
+        "on": {
+          "const": "untrusted_read"
+        },
+        "block": {
+          "const": [
+            "network_egress",
+            "write"
+          ]
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_bytes",
+        "result_bytes",
+        "timeout_ms",
+        "calls_per_minute",
+        "max_consecutive",
+        "session_calls"
+      ],
+      "properties": {
+        "frame_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "result_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30000
+        },
+        "calls_per_minute": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "max_consecutive": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "session_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    }
+  }
+}

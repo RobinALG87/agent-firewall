@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "server": "notes",
+  "default": "deny",
+  "preset": "read_only",
+  "tools": [
+    {
+      "name": "search",
+      "class": "read",
+      "arguments": {
+        "query": {
+          "kind": "text",
+          "max_bytes": 256
+        }
+      }
+    },
+    {
+      "name": "read",
+      "class": "untrusted_read",
+      "arguments": {
+        "path": {
+          "kind": "relative_path",
+          "max_bytes": 512
+        }
+      }
+    }
+  ],
+  "secrets": {
+    "rules": [
+      "credentials_v1"
+    ],
+    "arguments": "deny",
+    "response_text": "redact"
+  },
+  "taint": {
+    "on": "untrusted_read",
+    "block": [
+      "network_egress",
+      "write"
+    ]
+  },
+  "limits": {
+    "frame_bytes": 1048576,
+    "result_bytes": 32768,
+    "timeout_ms": 5000,
+    "calls_per_minute": 30,
+    "max_consecutive": 3,
+    "session_calls": 100
+  }
+}
