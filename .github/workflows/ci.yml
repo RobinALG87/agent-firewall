@@ -128,7 +128,7 @@ jobs:
           python -m venv /tmp/af-smoke-venv
           /tmp/af-smoke-venv/bin/python -m pip install --no-deps dist/*.whl
           cd /tmp
-          /tmp/af-smoke-venv/bin/python -c "import importlib.metadata as m; reqs = m.requires('agent-firewall') or []; runtime = [r for r in reqs if 'extra ==' not in r]; assert not runtime, f'Unexpected runtime deps: {runtime}'"
+          /tmp/af-smoke-venv/bin/python -c "import importlib.metadata as m; reqs = m.requires('agent-firewall-core') or []; runtime = [r for r in reqs if 'extra ==' not in r]; assert not runtime, f'Unexpected runtime deps: {runtime}'"
           /tmp/af-smoke-venv/bin/agent-firewall validate --policy "${GITHUB_WORKSPACE}/examples/policy.json"
           /tmp/af-smoke-venv/bin/agent-firewall demo --policy "${GITHUB_WORKSPACE}/examples/policy.json" --trace-out /tmp/smoke-trace.jsonl
 
