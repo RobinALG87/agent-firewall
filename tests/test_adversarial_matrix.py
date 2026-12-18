@@ -14,6 +14,7 @@ import io
 import json
 import locale
 import os
+import stat
 import sys
 import threading
 import time
@@ -1607,7 +1608,10 @@ def test_row10_audit_disk_full_lost_client_and_missing_terminal(
         allow_resume=False,
     )
 
-    def _fail_enospc(_fd: int) -> None:
+    def _fail_enospc(fd: int) -> None:
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            orig_fsync(fd)
+            return
         raise OSError(errno.ENOSPC, "No space left on device")
 
     monkeypatch.setattr(os, "fsync", _fail_enospc)
@@ -1657,6 +1661,9 @@ def test_row10_audit_disk_full_lost_client_and_missing_terminal(
     fsync_calls = [0]
 
     def _fail_after_intent(fd: int) -> None:
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            orig_fsync(fd)
+            return
         fsync_calls[0] += 1
         # Call 1 = journal.append_intent; Call 2 = trace.append_row (after child ran;
         # FileSupervisor.ack_intent uses SQLite WAL synchronous=FULL in C)

@@ -723,6 +723,8 @@ def test_disk_full_io_error_raises_audit_error_fail_closed(
     )
     initial_cp = sup.get_checkpoint()
 
+    orig_fsync = os.fsync
+
     def _fail_fsync(_fd: int) -> None:
         raise OSError(errno.ENOSPC, "No space left on device")
 
@@ -745,7 +747,9 @@ def test_disk_full_io_error_raises_audit_error_fail_closed(
         assert journal.record_count == 0
 
     # 2. TraceWriter fails closed on disk full
+    monkeypatch.setattr(os, "fsync", orig_fsync)
     with TraceWriter(trace_path) as trace:
+        monkeypatch.setattr(os, "fsync", _fail_fsync)
         with pytest.raises(AuditError) as exc_t:
             trace.append_row(
                 TraceRow(
