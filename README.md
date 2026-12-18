@@ -4,10 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml"><img src="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pypi.org/project/agent-firewall-core/"><img src="https://img.shields.io/pypi/v/agent-firewall-core?include_prereleases&color=orange" alt="PyPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-0%20core%20deps-2ea44f.svg" alt="Zero Core Dependencies">
-  <img src="https://img.shields.io/badge/version-1.0.0rc3-orange.svg" alt="v1.0.0rc3">
 </p>
 
 # agent-firewall
@@ -16,14 +16,9 @@ A local stdio MCP proxy that shows an agent only reviewed tools, checks calls be
 
 **v1.0.0rc3 (Local Release Candidate) · Python 3.10+ · stdlib-only runtime (`dependencies = []`) · MIT · RobinALG87**
 
-```mermaid
-flowchart LR
-    Client["MCP Client<br/>(Claude Code / Codex / Cursor)"] -->|"NDJSON stdio"| Proxy["agent-firewall<br/>Tool Pinning · Policy Gate · Secret Scrubbing"]
-    Proxy -->|"Filtered calls"| Server["Local MCP Server<br/>(Empty env · Reviewed lock)"]
-    Proxy -->|"ACID WAL"| Sup["SQLite Supervisor<br/>(Durable Taint & Checkpoints)"]
-    Proxy -->|"Hash-chained JSONL"| Trace["decisions.jsonl + trace.jsonl"]
-    Trace -.->|"Optional release gate"| Ev["agent-evidence"]
-```
+<p align="center">
+  <img src="docs/assets/architecture.png" alt="agent-firewall architecture — deterministic fail-closed stdio MCP security boundary" width="100%">
+</p>
 
 > **Release status:** Local release candidate only — no package has been published to PyPI yet. Not verified: Linux and macOS, Python 3.10/3.11/3.13/3.14, real MCP clients (Claude Code, Codex, Cursor) and any independent security review. These remain pre-1.0 release gates (see [CHANGELOG.md](CHANGELOG.md) and [docs/PLAN.md](docs/PLAN.md)).
 
@@ -35,7 +30,14 @@ A notes server advertises 40 tools. Two survive review (`read` and `search`). Re
 
 ## Install
 
-Nothing is published on PyPI yet. From a clone:
+Install the pre-release candidate from PyPI (`--pre` is required for `1.0.0rc3`):
+
+```sh
+python -m pip install --pre agent-firewall-core
+python -m agent_firewall --version
+```
+
+Or from a clone:
 
 ```sh
 python -m pip install .            # or: python -m pip install -e ".[dev]" for development

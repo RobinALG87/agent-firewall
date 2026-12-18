@@ -4,7 +4,7 @@
 #   1. created the "pypi" environment in the GitHub repository settings, with
 #      required reviewers (so every publish needs a deliberate human approval), and
 #   2. registered this repository/workflow/environment as a trusted publisher on
-#      PyPI (project "agent-firewall", workflow "release.yml", environment "pypi").
+#      PyPI (project "agent-firewall-core", workflow "release.yml", environment "pypi").
 # This workflow runs ONLY when a human publishes a GitHub Release. There are no
 # push or tag triggers.
 name: Release
@@ -60,7 +60,7 @@ jobs:
           tag = os.environ["RELEASE_TAG"]
           version = tag[1:] if tag.startswith("v") else tag
           names = sorted(glob.glob("dist/*"))
-          expected = {f"dist/agent_firewall-{version}.tar.gz", f"dist/agent_firewall-{version}-py3-none-any.whl"}
+          expected = {f"dist/agent_firewall_core-{version}.tar.gz", f"dist/agent_firewall_core-{version}-py3-none-any.whl"}
           if set(names) != expected:
               sys.exit(f"dist contents {names} do not match release tag {tag!r} (expected {sorted(expected)})")
           print("OK: dist matches release tag", tag)
