@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-firewall-core"
-version = "1.0.0rc3"
+version = "1.0.0"
 description = "Local stdio MCP proxy that exposes only reviewed tools, checks calls before forwarding, and records tamper-evident traces"
 readme = "README.md"
 license = "MIT"

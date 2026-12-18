@@ -4,6 +4,15 @@ All notable changes to `agent-firewall` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-19
+
+First stable release of `agent-firewall-core` on PyPI and GitHub Releases. Verified across Ubuntu, macOS, and Windows (Python 3.10–3.14) in CI (`20/20` checks passing), including POSIX directory fsync and file locking. Independent external security review and real MCP client validation remain open follow-ups.
+
+### Changed
+
+- Promoted `1.0.0rc3` to stable `1.0.0` (`pyproject.toml`, `src/agent_firewall/__init__.py`, docs).
+- Updated GitHub Actions workflows and `action.yml` to SHA-pinned Node.js 24-compatible versions (`actions/checkout` `v7.0.1`, `actions/setup-python` `v7.1.0`, `actions/upload-artifact` `v7.0.2`, `actions/download-artifact` `v8.0.2` via `#4`–`#7`).
+
 ## [1.0.0rc3] - 2026-12-17 (Local Release Candidate 3)
 
 Fixes from internal reviews and subsequent release hardening, plus CI and packaging files. Still a local release candidate (not published to PyPI, not pushed). Test counts are recorded in `IMPLEMENTATION_STATUS.md`. Everything below is verified on Windows 11 / CPython 3.12 only. Linux, macOS, other Python versions, real MCP clients and an external security review remain unverified. POSIX file modes and directory fsync (see Security) are implemented but have not been run.

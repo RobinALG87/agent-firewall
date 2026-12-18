@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.0rc3"
+__version__ = "1.0.0"
 
 from agent_firewall.api import (
     ERR_AUDIT_FAULT,

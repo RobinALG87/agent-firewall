@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml"><img src="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://pypi.org/project/agent-firewall-core/"><img src="https://img.shields.io/pypi/v/agent-firewall-core?include_prereleases&color=orange" alt="PyPI"></a>
+  <a href="https://pypi.org/project/agent-firewall-core/"><img src="https://img.shields.io/pypi/v/agent-firewall-core?color=blue" alt="PyPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-0%20core%20deps-2ea44f.svg" alt="Zero Core Dependencies">
@@ -14,13 +14,13 @@
 
 A local stdio MCP proxy that shows an agent only reviewed tools, checks calls before forwarding and records what crossed the boundary.
 
-**v1.0.0rc3 (Local Release Candidate) · Python 3.10+ · stdlib-only runtime (`dependencies = []`) · MIT · RobinALG87**
+**v1.0.0 · Python 3.10+ · stdlib-only runtime (`dependencies = []`) · MIT · RobinALG87**
 
 <p align="center">
   <img src="docs/assets/architecture.png" alt="agent-firewall architecture — deterministic fail-closed stdio MCP security boundary" width="100%">
 </p>
 
-> **Release status:** Local release candidate only — no package has been published to PyPI yet. Not verified: Linux and macOS, Python 3.10/3.11/3.13/3.14, real MCP clients (Claude Code, Codex, Cursor) and any independent security review. These remain pre-1.0 release gates (see [CHANGELOG.md](CHANGELOG.md) and [docs/PLAN.md](docs/PLAN.md)).
+> **Release status:** Verified across Ubuntu, macOS, and Windows (Python 3.10–3.14) in GitHub Actions CI. Published on PyPI as [`agent-firewall-core`](https://pypi.org/project/agent-firewall-core/). Not yet completed: real MCP client validation (Claude Code, Codex, Cursor) and an independent external security review.
 
 Any local stdio MCP server that fits the [limits below](#platforms-and-limitations) can sit behind the proxy. [agent-evidence](https://github.com/RobinALG87/agent-evidence) is an optional, separate tool that checks the resulting trace and release claims.
 
@@ -30,10 +30,10 @@ A notes server advertises 40 tools. Two survive review (`read` and `search`). Re
 
 ## Install
 
-Install the pre-release candidate from PyPI (`--pre` is required for `1.0.0rc3`):
+Install from PyPI:
 
 ```sh
-python -m pip install --pre agent-firewall-core
+python -m pip install agent-firewall-core
 python -m agent_firewall --version
 ```
 

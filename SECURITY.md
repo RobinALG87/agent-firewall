@@ -23,7 +23,7 @@
 
 ## Supported Versions
 
-Only the latest release candidate (currently 1.0.0rc3) is supported. After 1.0 is released, only the latest 1.0.x release is supported. Nothing has been published to PyPI yet, and there is no external security review of this project.
+Only the latest `1.0.x` release (currently `1.0.0`) is supported. Published on PyPI as `agent-firewall-core`. There is no independent external security review of this project yet.
 
 ## Reporting a Vulnerability
 

@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: agent-firewall version
-      placeholder: "1.0.0rc3"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input
