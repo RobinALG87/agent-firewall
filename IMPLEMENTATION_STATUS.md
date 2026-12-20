@@ -1,13 +1,13 @@
 # Implementation Status — agent-firewall
 
-**Target**: Local release candidate **`1.0.0rc3`** (pre-1.0)
+**Target**: Stable release **`1.0.0`** (published on PyPI as `agent-firewall-core` and on GitHub Releases)
 **Identity**: RobinALG87 · MIT License · Python 3.10+ · Zero core runtime dependencies (`dependencies = []`)
 **Host environment**: Windows 11 (`win32`), CPython 3.12.10, verified against hash-pinned PyPI `agent-evidence-core==1.0.0` (`sha256:fa89f3d8bfe866b07667d922c904107ba88706bba131e591e0e4658dc1c0168b`).
 
 ## Architectural Decisions & Contract Resolutions
 
-1. **Release Candidate Versioning (`1.0.0rc3`)**:
-   - Package version is `1.0.0rc3` (PEP 440) to explicitly distinguish this verified local release candidate from a published `1.0.0` release. The rc2 verification sections below are retained as historical evidence, not as the current result.
+1. **Stable Versioning (`1.0.0`)**:
+   - Promoted from `1.0.0rc3` to stable `1.0.0` after green GitHub Actions CI across Ubuntu, macOS, and Windows (Python 3.10–3.14; `20/20` checks passing) and published to PyPI as `agent-firewall-core` via Trusted Publishing (`.github/workflows/release.yml`). The `1.0.0rc3` and `1.0.0rc2` sections below are retained as historical local pre-release verification evidence.
 2. **Closed v1 Policy + Versioned v2 Extension for Opt-In Literal Resources**:
    - `contracts/policy.schema.json` (v1) and `contracts/mcp-tools.lock.schema.json` (v1) remain strictly closed; any unknown key fails closed at startup.
    - Opt-in literal resources (`resources/list`, `resources/read`) use Policy v2 (`contracts/policy.v2.schema.json`) and Lock v2 (`contracts/mcp-tools.lock.v2.schema.json`), requiring exact ASCII literal URIs (rejecting templates, `*` wildcards, fragments, credentials, backslashes, path/query dot-traversal segments, and nested percent-encoded traversal), text-only payloads, matching returned URI, and pre-dispatch taint before read.
@@ -62,12 +62,12 @@
   - Clean venv outside source tree: `RUNTIME_DEPS: []`, `VERSION: 1.0.0rc2`, Python API OK, `validate` OK, `demo` happy (5/5 verified) OK, `demo --scenario denial` (Run A/B/C) OK.
 - **PyPI name availability recheck (2026-12-17)**: `agent-firewall` (HTTP 404), `mcp-guard` (HTTP 404), `agent-firewall-core` (HTTP 404). Note: a 404 reserves nothing.
 
-## Remaining External Release Gates (Before Stable `1.0.0`)
+## Remaining Post-1.0 Follow-Ups
 
-- **Linux & macOS runtime CI** + **Python 3.10, 3.11, 3.13, 3.14 runtime CI**: UNVERIFIED locally (Docker daemon not running; only Python 3.12 installed on Windows). Covered by `.github/workflows/ci.yml`.
-- **Real proprietary MCP client captures** (Claude Code `2.1.202` and Codex CLI `0.177.3` are installed locally; Cursor not installed): UNVERIFIED without invoking external LLM APIs or mutating user config.
-- **Independent external third-party security review**: UNVERIFIED (required before final `1.0.0`).
-- **Signed release provenance & publishing**: Intentionally not performed; final decision rests with RobinALG87.
+- **Linux & macOS runtime CI** + **Python 3.10–3.14 runtime CI**: Verified in GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`20/20` checks passing).
+- **Signed release provenance & publishing**: Published as `agent-firewall-core==1.0.0` via GitHub Actions [`.github/workflows/release.yml`](.github/workflows/release.yml) Trusted Publishing.
+- **Real proprietary MCP client captures** (Claude Code, Codex CLI, Cursor): UNVERIFIED without invoking external LLM APIs or mutating user config.
+- **Independent external third-party security review**: UNVERIFIED (open post-1.0 follow-up).
 
 ## Post-Handover `1.0.0rc3` Finalization (2026-12-17)
 

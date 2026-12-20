@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml"><img src="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pypi.org/project/agent-firewall-core/"><img src="https://img.shields.io/pypi/v/agent-firewall-core?color=blue" alt="PyPI"></a>
+  <a href="https://huggingface.co/Granis87/agent-firewall"><img src="https://img.shields.io/badge/Hugging%20Face-Model%20Card-f59e0b.svg" alt="Hugging Face"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-0%20core%20deps-2ea44f.svg" alt="Zero Core Dependencies">
@@ -133,6 +134,30 @@ The proxy is a stdio MCP server: a client launches it as a command and talks to 
 }
 ```
 
+For example, wrapping [`mnemocore-mcp`](https://github.com/RobinALG87/MnemoCore-Persistent-Cognitive-Ai-Memory) with the top-level shorthand (`agent-firewall --policy ... -- <server>`):
+
+```json
+{
+  "mcpServers": {
+    "mnemocore": {
+      "command": "agent-firewall",
+      "args": [
+        "--policy", "/abs/mnemocore.policy.json",
+        "--lock", "/abs/mnemocore.lock.json",
+        "--trace-out", "/abs/runs/trace.jsonl",
+        "--supervisor-state", "/abs/runs/state.json",
+        "--run-id", "mnemocore-1",
+        "--cwd", "/abs/work",
+        "--", "uvx", "--from", "mnemocore", "mnemocore-mcp",
+        "--db", "/abs/work/memory.db"
+      ]
+    }
+  }
+}
+```
+
+Generate the lock first with `agent-firewall inspect` using the exact same `--cwd`, `--env`, and child command, and use a per-run wrapper (below) for repeated launches so `--trace-out`, `--journal-out`, and `--supervisor-state` never collide across sessions.
+
 **Compatibility with specific clients (Claude Code, Codex, Cursor) is UNVERIFIED.** No real client transcripts have been captured; the only client exercised so far is the project's own scripted test client.
 
 **Fixed paths do not work across launches.** A client config is static, but every run needs fresh output paths:
@@ -221,7 +246,7 @@ This chain was run on Windows 11 with one scripted session (one `search` call in
 
 ## Platforms and limitations
 
-Tested: run locally on Windows 11 / CPython 3.12 only. Linux, macOS and Python 3.10, 3.11, 3.13 and 3.14 are covered by CI configuration (`.github/workflows/ci.yml`) that has not yet executed; treat them as unverified. Not verified against Claude Code, Codex or Cursor.
+Tested across Ubuntu, macOS, and Windows on Python 3.10–3.14 in the green GitHub Actions [`CI`](.github/workflows/ci.yml) and [`Release`](.github/workflows/release.yml) workflows (`20/20` CI checks passing, including hash-pinned `agent-evidence-core==1.0.0` integration, Ruff, mypy, Bandit, clean wheel smoke test, and offline Action validation). Not yet verified against real MCP clients (Claude Code, Codex, Cursor) or an independent external security review.
 
 - **One server per proxy**, one child process, NDJSON over stdio only. No `Content-Length` framing and no HTTP transports.
 - **Narrow tool shape.** Approved tools need closed object schemas whose arguments are plain strings (`text` or `relative_path`). Results must be plain text: `structuredContent`, images and embedded resources are rejected, and so is text containing control characters other than TAB, LF and CR (C0, DEL, C1), which includes ANSI-coloured output (`UNSAFE_RESULT_UNICODE`). Many real servers will not work unmodified. Optional literal resources are in [docs/RESOURCES_V2.md](docs/RESOURCES_V2.md).
@@ -298,7 +323,7 @@ See [benchmarks/README.md](benchmarks/README.md) for the measurement methodology
 - [Policy and lock review](contracts/README.md) · [Example policy](examples/policy.json) · [Package architecture](src/agent_firewall/README.md)
 - [Adversarial acceptance tests](tests/fixtures/README.md) · [Measurement plan](benchmarks/README.md)
 
-No package has been published to PyPI by this project. `agent-firewall` is **not** an OS sandbox: a child process runs with host permissions. Only run servers you already trust to execute locally, and isolate the child and trusted supervisor under separate OS identities where host security matters.
+`agent-firewall` is **not** an OS sandbox: a child process runs with host permissions. Only run servers you already trust to execute locally, and isolate the child and trusted supervisor under separate OS identities where host security matters.
 
 ## Related Tools
 
