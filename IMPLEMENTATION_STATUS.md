@@ -27,7 +27,7 @@ What the CI result does and does not show:
 - **Independent external security review**: not done. There is no reviewer or date yet.
 - **Performance**: the stored benchmark is from the `1.0.0rc3` build (`provenance.package_version`, `git_revision: null`, Windows 11, a host under concurrent load). Its 4 KiB paired p95 delta of 17.22 ms misses the < 5 ms target; it has not been re-measured on a tagged `1.0.0` checkout.
 - **Secret detection beyond the development corpus**: measured on the held-out corpus `heldout-v1` (`benchmarks/README.md`); it shows the documented gaps, not real-world coverage.
-- **Release classifier**: `pyproject.toml` still says `Development Status :: 4 - Beta`; changing it is a maintainer decision.
+- **Release classifier**: `pyproject.toml` updated from `Development Status :: 4 - Beta` to `Development Status :: 5 - Production/Stable` in PR #9.
 - **Post-1.0.0 roadmap**: [docs/Research_Roadmap_2026-12.md](docs/Research_Roadmap_2026-12.md).
 
 ## Architectural Decisions & Contract Resolutions

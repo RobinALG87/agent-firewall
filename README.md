@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml"><img src="https://github.com/RobinALG87/agent-firewall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pypi.org/project/agent-firewall-core/"><img src="https://img.shields.io/pypi/v/agent-firewall-core?color=blue" alt="PyPI"></a>
+  <a href="https://huggingface.co/Granis87/agent-firewall"><img src="https://img.shields.io/badge/Hugging%20Face-Model%20Card-f59e0b.svg" alt="Hugging Face"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-0%20core%20deps-2ea44f.svg" alt="Zero Core Dependencies">
@@ -132,6 +133,30 @@ The proxy is a stdio MCP server: a client launches it as a command and talks to 
   }
 }
 ```
+
+Illustrative example (unverified end-to-end): wrapping [`mnemocore-mcp`](https://github.com/RobinALG87/MnemoCore-Persistent-Cognitive-Ai-Memory) (`--db` is supported by `mnemocore-mcp`, and top-level `agent-firewall --policy ... -- <server>` is shorthand for `proxy`). Because the child starts with an empty environment and resolves `uvx` via `PATH`, add any `--env` variables `uvx`/Python needs in your environment (or use an absolute executable path), generate the lock first with `agent-firewall inspect` using the exact same `--cwd`, `--env`, and child command, and only allow tools whose `inputSchema` fits v1's flat-string limits (note that `mnemocore-mcp` tools with integer, boolean, or nested parameters do not fit v1's flat-string schema rules):
+
+```json
+{
+  "mcpServers": {
+    "mnemocore": {
+      "command": "agent-firewall",
+      "args": [
+        "--policy", "/abs/mnemocore.policy.json",
+        "--lock", "/abs/mnemocore.lock.json",
+        "--trace-out", "/abs/runs/trace.jsonl",
+        "--supervisor-state", "/abs/runs/state.json",
+        "--run-id", "mnemocore-1",
+        "--cwd", "/abs/work",
+        "--", "uvx", "--from", "mnemocore", "mnemocore-mcp",
+        "--db", "/abs/work/memory.db"
+      ]
+    }
+  }
+}
+```
+
+Use a per-run wrapper (below) for repeated launches so `--trace-out`, `--journal-out`, and `--supervisor-state` never collide across sessions.
 
 **Client compatibility.** The official MCP Python SDK (`mcp` 1.28.1, protocol `2025-11-25`) completes the handshake, lists the two reviewed tools, gets allowed calls dispatched and has a hidden-tool call and a traversal path refused before dispatch; its captured transcript is replayed offline by the test suite on every CI platform. **Claude Code, Codex and Cursor are UNVERIFIED**: no transcript has been captured for them. See [docs/CLIENT_COMPATIBILITY.md](docs/CLIENT_COMPATIBILITY.md).
 
