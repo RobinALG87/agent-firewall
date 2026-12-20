@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import json
-import subprocess  # nosec B404 - developer tool that launches the command it is given
+import subprocess  # nosec B404
 import sys
 import threading
 from typing import BinaryIO

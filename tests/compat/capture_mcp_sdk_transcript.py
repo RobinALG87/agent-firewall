@@ -31,7 +31,7 @@ import asyncio
 import json
 import os
 import platform
-import subprocess  # nosec B404 - developer tool launching the local proxy and demo server
+import subprocess  # nosec B404
 import sys
 import tempfile
 from datetime import date
