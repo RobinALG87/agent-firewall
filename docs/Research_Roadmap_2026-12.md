@@ -17,7 +17,7 @@
 - `README.md` claimed CI-verified status near the top and "CI has not yet executed" in the platform section, and still said "No package has been published to PyPI by this project".
 - `IMPLEMENTATION_STATUS.md` presented `1.0.0rc3` as the current target ("no Git initialization/commit/push" performed) and described the SQLite supervisor as "preserving 100% power-loss ACID durability", which was never tested.
 - `SECURITY.md`, `docs/THREATS.md`, `docs/EVIDENCE.md`, `docs/PROTOCOL.md` and `src/agent_firewall/README.md` marked the POSIX lock and file-mode paths UNVERIFIED although they run in CI: every Linux/macOS job ran their tests (no POSIX skips), including the lock-contention test.
-- `pyproject.toml` still says `Development Status :: 4 - Beta`. **Maintainer decision; not changed.**
+- `pyproject.toml` said `Development Status :: 4 - Beta`. The maintainer changed it to `5 - Production/Stable` in PR #9; it takes effect with the next release (`1.0.0` on PyPI still says `4 - Beta`).
 
 ## 3. Prioritized roadmap
 

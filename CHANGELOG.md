@@ -15,12 +15,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Trove classifier**: `pyproject.toml` now says `Development Status :: 5 - Production/Stable`. It takes effect with the next published release; the metadata of `1.0.0` on PyPI still says `4 - Beta`.
+- `README.md`: an illustrative `mnemocore-mcp` client configuration, with the v1 schema rules that decide which of its tools can be allowed (2 of 12 in the checked source).
 - Documentation now matches the published 1.0.0 state: dated current and historical sections in `IMPLEMENTATION_STATUS.md`, CI and release run links, POSIX lock and file-mode statements updated to "runs in CI", the stale "not published to PyPI" and "CI has not executed" statements removed, and "ran on a platform" kept apart from "durable under power loss" (not tested).
 - `docs/THREATS.md`: OWASP MCP Top 10 and Agentic Top 10 2026 category lists as published on 2026-12-20, a row for shadow servers and context over-sharing, the categories not addressed, and implicit flows and side channels as a residual risk of the taint model.
 
 ## [1.0.0] - 2026-12-19
 
-First stable release of `agent-firewall-core` on PyPI and GitHub Releases. Verified across Ubuntu, macOS, and Windows (Python 3.10–3.14) in CI (`20/20` checks passing), including POSIX directory fsync and file locking. Independent external security review and real MCP client validation remain open follow-ups.
+First stable release of `agent-firewall-core` on PyPI and GitHub Releases. Verified across Ubuntu, macOS, and Windows (Python 3.10–3.14) in CI ([run 50412389088](https://github.com/RobinALG87/agent-firewall/actions/runs/50412389088): 18/18 jobs passed; this entry said `20/20` until corrected on 2026-12-20), including POSIX directory fsync and file locking. Independent external security review and real MCP client validation remain open follow-ups.
 
 ### Changed
 
