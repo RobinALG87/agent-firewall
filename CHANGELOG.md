@@ -4,6 +4,20 @@ All notable changes to `agent-firewall` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Real-client transcript replay**: a transcript of the official MCP Python SDK (`mcp` 1.28.1) driving the proxy, captured with a byte-for-byte stdio recorder (`tests/compat/`), is replayed offline on every CI platform; the client-visible frames, the child's own call counters and the verified journal must match. `docs/CLIENT_COMPATIBILITY.md` records the client matrix (Claude Code, Codex and Cursor remain unverified).
+- **Release gate**: `release.yml` builds and publishes only after `.github/release_gate.py` confirms that the newest CI run for exactly the release commit on `main` succeeded in every job, including evidence integration and static analysis. Missing, running, failed or foreign runs fail closed.
+- **Held-out secret calibration** (`benchmarks/heldout_secrets.py`, corpus `heldout-v1`): a separate synthetic corpus never used for tuning, reported per category and profile on the result and argument surfaces. No detector changed.
+- **Documents**: post-1.0.0 research roadmap (sources checked), execution-control invariant mapping (`docs/EXECUTION_INVARIANTS.md`) and a design proposal for MCP 2026-07-28 (`docs/proposals/MCP_2026-07-28.md`; no protocol change).
+
+### Changed
+
+- Documentation now matches the published 1.0.0 state: dated current and historical sections in `IMPLEMENTATION_STATUS.md`, CI and release run links, POSIX lock and file-mode statements updated to "runs in CI", the stale "not published to PyPI" and "CI has not executed" statements removed, and "ran on a platform" kept apart from "durable under power loss" (not tested).
+- `docs/THREATS.md`: OWASP MCP Top 10 and Agentic Top 10 2026 category lists as published on 2026-12-20, a row for shadow servers and context over-sharing, the categories not addressed, and implicit flows and side channels as a residual risk of the taint model.
+
 ## [1.0.0] - 2026-12-19
 
 First stable release of `agent-firewall-core` on PyPI and GitHub Releases. Verified across Ubuntu, macOS, and Windows (Python 3.10–3.14) in CI (`20/20` checks passing), including POSIX directory fsync and file locking. Independent external security review and real MCP client validation remain open follow-ups.

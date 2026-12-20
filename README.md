@@ -297,6 +297,7 @@ See [benchmarks/README.md](benchmarks/README.md) for the measurement methodology
 - [Supervisor isolation](docs/SUPERVISOR_ISOLATION.md) · [Opt-in literal resources (v2)](docs/RESOURCES_V2.md) · [Migration and rollback](docs/MIGRATION_AND_ROLLBACK.md)
 - [Policy and lock review](contracts/README.md) · [Example policy](examples/policy.json) · [Package architecture](src/agent_firewall/README.md)
 - [Adversarial acceptance tests](tests/fixtures/README.md) · [Measurement plan](benchmarks/README.md) · [Client compatibility](docs/CLIENT_COMPATIBILITY.md)
+- [Implementation status](IMPLEMENTATION_STATUS.md) · [Post-1.0.0 research roadmap](docs/Research_Roadmap_2026-12.md) · [Execution-control invariants](docs/EXECUTION_INVARIANTS.md) · [MCP 2026-07-28 proposal](docs/proposals/MCP_2026-07-28.md)
 
 `agent-firewall` is **not** an OS sandbox: a child process runs with host permissions. Only run servers you already trust to execute locally, and isolate the child and trusted supervisor under separate OS identities where host security matters.
 
