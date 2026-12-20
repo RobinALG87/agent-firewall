@@ -4,6 +4,7 @@ graft contracts
 graft docs
 graft tests
 include .github/offline_check.py
+include .github/release_gate.py
 include .github/requirements-evidence.txt
 recursive-include benchmarks *.py *.md *.json
 prune handoffs
