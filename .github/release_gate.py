@@ -4,12 +4,15 @@ Used by ``.github/workflows/release.yml`` before anything is built or published.
 Standard library only; run as ``python -I -S .github/release_gate.py ...``.
 
 The gate passes only when the newest ``push`` run of the CI workflow for the release
-commit on the release branch is completed with conclusion ``success`` and every one
-of its jobs succeeded, including the jobs the release workflow does not repeat
-(evidence integration, static analysis, the clean-wheel smoke test). Everything else
-fails closed: no run, a run still queued or in progress, a failed, cancelled or
-skipped run or job, a missing required job, a run for another commit, branch, event
-or workflow, or an API error.
+commit on the release branch is completed with conclusion ``success`` and the latest
+execution of every one of its jobs succeeded, including the jobs the release workflow
+does not repeat (evidence integration, static analysis, the clean-wheel smoke test).
+Jobs are read across all attempts of the run, so a run recovered with "Re-run failed
+jobs" counts the jobs that succeeded in an earlier attempt. Everything else fails
+closed: no run, a run still queued or in progress, a failed, cancelled or skipped run
+or job, a missing required job, a job of another run or of a newer attempt than the
+run's own, a run for another commit, branch, event or workflow, inconsistent
+pagination, or an API error.
 
 Exit codes: 0 gate passed, 1 gate refused, 2 usage or API error. One JSON object is
 printed on stdout either way.
@@ -36,6 +39,11 @@ REQUIRED_JOB_PREFIXES: tuple[str, ...] = (
     "Static analysis",
     "Clean wheel smoke test",
 )
+
+# Jobs are read for all attempts of a run, page by page, so that a run recovered with
+# "Re-run failed jobs" still counts the jobs that succeeded in an earlier attempt.
+JOBS_PER_PAGE = 100
+MAX_JOB_PAGES = 20
 
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
 _REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
@@ -87,6 +95,27 @@ def select_run(
     return max(matching, key=_run_sort_key)
 
 
+def latest_job_executions(
+    jobs: Sequence[Mapping[str, Any]], *, run_id: int | None, run_attempt: int
+) -> list[Mapping[str, Any]] | None:
+    """Keep the latest execution of each job name across attempts.
+
+    Returns ``None`` when a job does not belong to this run, names an attempt newer than
+    the run's own, or lacks a name or an integer attempt (inconsistent API data).
+    """
+    latest: dict[str, Mapping[str, Any]] = {}
+    for job in jobs:
+        name, attempt, job_id = job.get("name"), job.get("run_attempt"), job.get("id", 0)
+        if not isinstance(name, str) or type(attempt) is not int or type(job_id) is not int:
+            return None
+        if job.get("run_id") != run_id or not 1 <= attempt <= run_attempt:
+            return None
+        current = latest.get(name)
+        if current is None or (attempt, job_id) > (current["run_attempt"], current.get("id", 0)):
+            latest[name] = job
+    return list(latest.values())
+
+
 def evaluate(
     runs: Sequence[Mapping[str, Any]],
     jobs_for_run: Callable[[Mapping[str, Any]], Sequence[Mapping[str, Any]]],
@@ -113,7 +142,13 @@ def evaluate(
     if run.get("conclusion") != "success":
         return refuse("CI_RUN_NOT_SUCCESSFUL", f"newest run conclusion is {run.get('conclusion')!r}")
 
-    jobs = list(jobs_for_run(run))
+    run_attempt = run.get("run_attempt", 1)
+    if type(run_attempt) is not int or run_attempt < 1:
+        return refuse("CI_RUN_INCONSISTENT", "run without a valid run_attempt")
+    latest = latest_job_executions(list(jobs_for_run(run)), run_id=run_id, run_attempt=run_attempt)
+    if latest is None:
+        return refuse("CI_JOB_INCONSISTENT", "a job belongs to another run or attempt, or lacks a name")
+    jobs = latest
     if not jobs:
         return refuse("CI_JOBS_MISSING", "the run reports no jobs")
     for job in jobs:
@@ -179,17 +214,21 @@ def gather(
         run_id = run.get("id")
         if type(run_id) is not int:
             raise ValueError("workflow run without an integer id")
-        attempt = run.get("run_attempt", 1)
-        if type(attempt) is not int or attempt < 1:
-            raise ValueError("workflow run without a valid run_attempt")
-        jobs_payload = fetch(f"/repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100")
-        jobs = jobs_payload.get("jobs") if isinstance(jobs_payload, dict) else None
-        total = jobs_payload.get("total_count") if isinstance(jobs_payload, dict) else None
-        if not isinstance(jobs, list):
-            raise ValueError("unexpected jobs payload")
-        if type(total) is int and total != len(jobs):
-            raise ValueError("jobs payload is paginated or incomplete")
-        return jobs
+        collected: list[Mapping[str, Any]] = []
+        for page in range(1, MAX_JOB_PAGES + 1):
+            payload = fetch(
+                f"/repos/{repo}/actions/runs/{run_id}/jobs?filter=all&per_page={JOBS_PER_PAGE}&page={page}"
+            )
+            jobs = payload.get("jobs") if isinstance(payload, dict) else None
+            total = payload.get("total_count") if isinstance(payload, dict) else None
+            if not isinstance(jobs, list) or type(total) is not int:
+                raise ValueError("unexpected jobs payload")
+            collected.extend(jobs)
+            if len(collected) == total:
+                return collected
+            if not jobs or len(collected) > total:
+                raise ValueError("jobs pagination is inconsistent")
+        raise ValueError("too many job pages")
 
     return runs, jobs_for_run
 

@@ -56,7 +56,8 @@ def _jobs(**overrides: Any) -> list[dict[str, Any]]:
         "Static analysis & security checks",
         "Clean wheel smoke test & offline Action validation",
     ]
-    jobs = [{"name": n, "status": "completed", "conclusion": "success", "head_sha": _SHA} for n in names]
+    jobs = [{"name": n, "status": "completed", "conclusion": "success", "head_sha": _SHA, "run_id": 1001,
+             "run_attempt": 1, "id": 5000 + k} for k, n in enumerate(names)]
     for name, patch in overrides.items():
         for job in jobs:
             if job["name"].startswith(name):
@@ -114,8 +115,8 @@ def test_newest_run_decides_even_if_an_older_one_was_green() -> None:
 
 
 def test_newest_attempt_decides_within_one_run() -> None:
-    first = _run(id=5, run_number=17, run_attempt=1, conclusion="failure")
-    rerun = _run(id=5, run_number=17, run_attempt=2, conclusion="success")
+    first = _run(id=1001, run_number=17, run_attempt=1, conclusion="failure")
+    rerun = _run(id=1001, run_number=17, run_attempt=2, conclusion="success")
     assert _decide([rerun, first]).ok is True
     assert _decide([_run(run_attempt=2, conclusion="failure"), _run(run_attempt=1)]).ok is False
 
@@ -178,7 +179,7 @@ def test_cli_green(capsys: pytest.CaptureFixture[str]) -> None:
     code, out = _main(api, capsys)
     assert (code, out["ok"], out["reason"]) == (0, True, "CI_GREEN")
     assert api.paths[0].startswith(f"/repos/o/r/actions/workflows/ci.yml/runs?head_sha={_SHA}&event=push")
-    assert api.paths[1] == "/repos/o/r/actions/runs/1001/attempts/1/jobs?per_page=100"
+    assert api.paths[1] == "/repos/o/r/actions/runs/1001/jobs?filter=all&per_page=100&page=1"
 
 
 def test_cli_refusal_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
@@ -186,7 +187,7 @@ def test_cli_refusal_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
     assert (code, out["reason"]) == (1, "CI_RUN_NOT_SUCCESSFUL")
 
 
-def test_cli_incomplete_jobs_page_is_an_api_error(capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_inconsistent_jobs_pagination_is_an_api_error(capsys: pytest.CaptureFixture[str]) -> None:
     code, out = _main(_FakeApi([_run()], _jobs(), total=40), capsys)
     assert (code, out["reason"]) == (2, "API_ERROR")
 
@@ -248,3 +249,75 @@ def test_release_workflow_builds_only_after_the_ci_gate() -> None:
     assert "id-token" not in gate_job
     assert re.search(r"^    needs: ci-gate$", by_name["build"], re.M)
     assert re.search(r"^    needs: build$", by_name["publish"], re.M)
+
+
+# ---------------------------------------------------------------------------
+# Partial reruns ("Re-run failed jobs"): jobs kept from earlier attempts count
+# ---------------------------------------------------------------------------
+
+
+def _attempt_jobs(attempt: int, **overrides: Any) -> list[dict[str, Any]]:
+    jobs = _jobs(**overrides)
+    for job in jobs:
+        job["run_attempt"] = attempt
+        job["id"] += 100 * attempt
+    return jobs
+
+
+def test_partial_rerun_that_recovered_passes() -> None:
+    first = _attempt_jobs(1, **{"Evidence integration": {"conclusion": "failure"}})
+    rerun = [j for j in _attempt_jobs(2) if j["name"].startswith("Evidence integration")]
+    decision = gate.evaluate([_run(run_attempt=2)], lambda _run: first + rerun, sha=_SHA, branch="main",
+                             workflow_path=_PATH)
+    assert (decision.ok, decision.reason) == (True, "CI_GREEN")
+
+
+def test_partial_rerun_that_failed_again_is_refused() -> None:
+    first = _attempt_jobs(1, **{"Evidence integration": {"conclusion": "failure"}})
+    rerun = [j for j in _attempt_jobs(2, **{"Evidence integration": {"conclusion": "failure"}})
+             if j["name"].startswith("Evidence integration")]
+    decision = gate.evaluate([_run(run_attempt=2, conclusion="failure")], lambda _run: first + rerun,
+                             sha=_SHA, branch="main", workflow_path=_PATH)
+    assert decision.ok is False
+
+
+def test_latest_attempt_of_each_job_decides_even_when_run_says_success() -> None:
+    first = _attempt_jobs(1)
+    rerun = [j for j in _attempt_jobs(2, **{"Static analysis": {"conclusion": "failure"}})
+             if j["name"].startswith("Static analysis")]
+    decision = gate.evaluate([_run(run_attempt=2)], lambda _run: rerun + first, sha=_SHA, branch="main",
+                             workflow_path=_PATH)
+    assert (decision.ok, decision.reason) == (False, "CI_JOB_NOT_SUCCESSFUL")
+
+
+def test_job_from_a_later_attempt_than_the_run_or_another_run_is_refused() -> None:
+    later = _attempt_jobs(1) + [dict(_attempt_jobs(3)[0])]
+    assert _decide([_run(run_attempt=2)], later).reason == "CI_JOB_INCONSISTENT"
+    foreign = _attempt_jobs(1)
+    foreign[0]["run_id"] = 999
+    assert _decide([_run()], foreign).reason == "CI_JOB_INCONSISTENT"
+
+
+def test_cli_collects_jobs_of_all_attempts_across_pages(capsys: pytest.CaptureFixture[str]) -> None:
+    first = _attempt_jobs(1, **{"Evidence integration": {"conclusion": "failure"}})
+    rerun = [j for j in _attempt_jobs(2) if j["name"].startswith("Evidence integration")]
+    all_jobs = first + rerun
+    paths: list[str] = []
+
+    def api(path: str) -> Any:
+        paths.append(path)
+        if "/actions/workflows/" in path:
+            return {"total_count": 1, "workflow_runs": [_run(run_attempt=2)]}
+        page = int(re.search(r"[?&]page=(\d+)", path).group(1))  # type: ignore[union-attr]
+        chunk = all_jobs[(page - 1) * 10: page * 10]
+        return {"total_count": len(all_jobs), "jobs": chunk}
+
+    gate_per_page = gate.JOBS_PER_PAGE
+    try:
+        gate.JOBS_PER_PAGE = 10
+        code, out = _main(api, capsys)
+    finally:
+        gate.JOBS_PER_PAGE = gate_per_page
+    assert (code, out["reason"]) == (0, "CI_GREEN")
+    job_paths = [p for p in paths if "/jobs" in p]
+    assert job_paths == [f"/repos/o/r/actions/runs/1001/jobs?filter=all&per_page=10&page={n}" for n in (1, 2)]
