@@ -21,7 +21,7 @@ A local stdio MCP proxy that shows an agent only reviewed tools, checks calls be
   <img src="docs/assets/architecture.png" alt="agent-firewall architecture — deterministic fail-closed stdio MCP security boundary" width="100%">
 </p>
 
-> **Release status:** Verified across Ubuntu, macOS, and Windows (Python 3.10–3.14) in GitHub Actions CI. Published on PyPI as [`agent-firewall-core`](https://pypi.org/project/agent-firewall-core/). Not yet completed: real MCP client validation (Claude Code, Codex, Cursor) and an independent external security review.
+> **Release status:** `1.0.0` is published on PyPI as [`agent-firewall-core`](https://pypi.org/project/agent-firewall-core/) (Trusted Publishing with provenance attestations, 2026-12-18). On the release commit the [CI workflow](https://github.com/RobinALG87/agent-firewall/actions/runs/50412389088) passed all 18 jobs: the test suite on Ubuntu, macOS and Windows with Python 3.10–3.14, hash-pinned evidence integration, static analysis and a clean-wheel smoke test. One real MCP client, the official MCP Python SDK, has a captured transcript that the test suite replays ([client compatibility](docs/CLIENT_COMPATIBILITY.md)). Not yet done: Claude Code, Codex and Cursor validation, and an independent external security review. Details and dates: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 Any local stdio MCP server that fits the [limits below](#platforms-and-limitations) can sit behind the proxy. [agent-evidence](https://github.com/RobinALG87/agent-evidence) is an optional, separate tool that checks the resulting trace and release claims.
 
@@ -51,7 +51,7 @@ python -m agent_firewall --version
 
 ## Quick start
 
-Four steps: validate, review and pin the server (`inspect`), run the proxy, verify. Commands are shown for Windows PowerShell and for POSIX sh. Only the Windows form was run, on Windows 11 / CPython 3.12; the POSIX form has not been run on Linux or macOS.
+Four steps: validate, review and pin the server (`inspect`), run the proxy, verify. Commands are shown for Windows PowerShell and for POSIX sh. The PowerShell form was run as written on Windows 11 / CPython 3.12. The POSIX form has not been run as written; the subcommands it uses (`validate`, `inspect`, `proxy`, `verify`) are exercised by the test suite, which passes in CI on Ubuntu and macOS.
 
 **Read this first.** The child server is started with an empty environment by design: only the `--env KEY=VALUE` pairs you pass are set, nothing is inherited. Two consequences:
 
@@ -134,7 +134,7 @@ The proxy is a stdio MCP server: a client launches it as a command and talks to 
 }
 ```
 
-For example, wrapping [`mnemocore-mcp`](https://github.com/RobinALG87/MnemoCore-Persistent-Cognitive-Ai-Memory) with the top-level shorthand (`agent-firewall --policy ... -- <server>`):
+Illustrative example (unverified end-to-end): wrapping [`mnemocore-mcp`](https://github.com/RobinALG87/MnemoCore-Persistent-Cognitive-Ai-Memory) (`--db` is supported by `mnemocore-mcp`, and top-level `agent-firewall --policy ... -- <server>` is shorthand for `proxy`). Because the child starts with an empty environment and resolves `uvx` via `PATH`, add any `--env` variables `uvx`/Python needs in your environment (or use an absolute executable path), generate the lock first with `agent-firewall inspect` using the exact same `--cwd`, `--env`, and child command, and only allow tools whose `inputSchema` fits v1's flat-string limits (note that `mnemocore-mcp` tools with integer, boolean, or nested parameters do not fit v1's flat-string schema rules):
 
 ```json
 {
@@ -156,9 +156,9 @@ For example, wrapping [`mnemocore-mcp`](https://github.com/RobinALG87/MnemoCore-
 }
 ```
 
-Generate the lock first with `agent-firewall inspect` using the exact same `--cwd`, `--env`, and child command, and use a per-run wrapper (below) for repeated launches so `--trace-out`, `--journal-out`, and `--supervisor-state` never collide across sessions.
+Use a per-run wrapper (below) for repeated launches so `--trace-out`, `--journal-out`, and `--supervisor-state` never collide across sessions.
 
-**Compatibility with specific clients (Claude Code, Codex, Cursor) is UNVERIFIED.** No real client transcripts have been captured; the only client exercised so far is the project's own scripted test client.
+**Client compatibility.** The official MCP Python SDK (`mcp` 1.28.1, protocol `2025-11-25`) completes the handshake, lists the two reviewed tools, gets allowed calls dispatched and has a hidden-tool call and a traversal path refused before dispatch; its captured transcript is replayed offline by the test suite on every CI platform. **Claude Code, Codex and Cursor are UNVERIFIED**: no transcript has been captured for them. See [docs/CLIENT_COMPATIBILITY.md](docs/CLIENT_COMPATIBILITY.md).
 
 **Fixed paths do not work across launches.** A client config is static, but every run needs fresh output paths:
 
@@ -246,7 +246,7 @@ This chain was run on Windows 11 with one scripted session (one `search` call in
 
 ## Platforms and limitations
 
-Tested across Ubuntu, macOS, and Windows on Python 3.10–3.14 in the green GitHub Actions [`CI`](.github/workflows/ci.yml) and [`Release`](.github/workflows/release.yml) workflows (`20/20` CI checks passing, including hash-pinned `agent-evidence-core==1.0.0` integration, Ruff, mypy, Bandit, clean wheel smoke test, and offline Action validation). Not yet verified against real MCP clients (Claude Code, Codex, Cursor) or an independent external security review.
+Tested: the full test suite passes in GitHub Actions on Ubuntu, macOS and Windows with Python 3.10–3.14 ([run 50412389088](https://github.com/RobinALG87/agent-firewall/actions/runs/50412389088) for the 1.0.0 release commit), including the POSIX-only paths (`fcntl.flock` append lock, `0o600` file modes, directory fsync). The hands-on walkthroughs in this README were run on Windows 11 / CPython 3.12 unless stated otherwise. CI shows that the code runs on those platforms; it does not test power loss, network filesystems or other storage stacks. Real clients: only the official MCP Python SDK is verified; Claude Code, Codex and Cursor are not.
 
 - **One server per proxy**, one child process, NDJSON over stdio only. No `Content-Length` framing and no HTTP transports.
 - **Narrow tool shape.** Approved tools need closed object schemas whose arguments are plain strings (`text` or `relative_path`). Results must be plain text: `structuredContent`, images and embedded resources are rejected, and so is text containing control characters other than TAB, LF and CR (C0, DEL, C1), which includes ANSI-coloured output (`UNSAFE_RESULT_UNICODE`). Many real servers will not work unmodified. Optional literal resources are in [docs/RESOURCES_V2.md](docs/RESOURCES_V2.md).
@@ -254,7 +254,7 @@ Tested across Ubuntu, macOS, and Windows on Python 3.10–3.14 in the green GitH
 - **Empty child environment** by default (see the quick start); child stderr is discarded.
 - **Locks are bound to machine paths** (executable, working directory, environment). A lock made on one machine or layout does not work on another.
 - **Lexical path checks are not OS sandboxing.** See the boundaries above.
-- **Secret detection is partial and can overblock.** For arguments, `entropy_v1` is not applied to values concatenated without a separator (it flagged unrelated short values there); `credentials_v1` still is. `credentials_v1` also matches credential field names in camelCase, PascalCase and ALLCAPS (`accessToken`, `DBPASSWORD`), so benign result fields such as `nextPageToken` are redacted too. In the project's 100-item synthetic calibration corpus (50 benign, 50 secrets), `credentials_v1` alone missed 10 of the 50 secrets (all high-entropy base64url tokens) with 0 false positives; `entropy_v1`, which is opt-in, closed that gap on the same corpus. Small and synthetic: not a measure of real-world coverage. Figures are in `benchmarks/results/latest_summary.json`.
+- **Secret detection is partial and can overblock.** For arguments, `entropy_v1` is not applied to values concatenated without a separator (it flagged unrelated short values there); `credentials_v1` still is. `credentials_v1` also matches credential field names in camelCase, PascalCase and ALLCAPS (`accessToken`, `DBPASSWORD`), so benign result fields such as `nextPageToken` are redacted too. In the project's 100-item synthetic calibration corpus (50 benign, 50 secrets), `credentials_v1` alone missed 10 of the 50 secrets (all high-entropy base64url tokens) with 0 false positives; `entropy_v1`, which is opt-in, closed that gap on the same corpus. Small and synthetic: not a measure of real-world coverage. Figures are in `benchmarks/results/latest_summary.json`. A separate held-out corpus that was never used for tuning ([benchmarks/README.md](benchmarks/README.md#held-out-secret-calibration-heldout-v1)) shows the limits more plainly: `credentials_v1` caught 40 of 48 secrets in the formats it targets, none of 96 secrets in other formats or encodings, and flagged 7 of 40 benign samples.
 - **Overhead** on the Windows reference host is on the order of ten milliseconds per call and a few hundred milliseconds of cold start. These figures are host-dependent; see [benchmarks/README.md](benchmarks/README.md) and the stored JSON for the measured values.
 
 ## Python API
@@ -321,7 +321,8 @@ See [benchmarks/README.md](benchmarks/README.md) for the measurement methodology
 - [Protocol and decision order](docs/PROTOCOL.md) · [Threat model](docs/THREATS.md) · [Evidence contract](docs/EVIDENCE.md)
 - [Supervisor isolation](docs/SUPERVISOR_ISOLATION.md) · [Opt-in literal resources (v2)](docs/RESOURCES_V2.md) · [Migration and rollback](docs/MIGRATION_AND_ROLLBACK.md)
 - [Policy and lock review](contracts/README.md) · [Example policy](examples/policy.json) · [Package architecture](src/agent_firewall/README.md)
-- [Adversarial acceptance tests](tests/fixtures/README.md) · [Measurement plan](benchmarks/README.md)
+- [Adversarial acceptance tests](tests/fixtures/README.md) · [Measurement plan](benchmarks/README.md) · [Client compatibility](docs/CLIENT_COMPATIBILITY.md)
+- [Implementation status](IMPLEMENTATION_STATUS.md) · [Post-1.0.0 research roadmap](docs/Research_Roadmap_2026-12.md) · [Execution-control invariants](docs/EXECUTION_INVARIANTS.md) · [MCP 2026-07-28 proposal](docs/proposals/MCP_2026-07-28.md)
 
 `agent-firewall` is **not** an OS sandbox: a child process runs with host permissions. Only run servers you already trust to execute locally, and isolate the child and trusted supervisor under separate OS identities where host security matters.
 

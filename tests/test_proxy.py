@@ -1595,3 +1595,66 @@ class TestProxyV2LiteralResources:
         assert af_json_sha256(responses[0]["result"]["capabilities"]) == af_json_sha256(
             {"tools": {}, "resources": {}}
         )
+
+
+# ---------------------------------------------------------------------------
+# Real-client transcript replay (P0.2): frames captured from a real MCP client by
+# tests/compat/capture_mcp_sdk_transcript.py are replayed byte for byte, offline,
+# through a live proxy and demo child. No client library is needed here.
+# ---------------------------------------------------------------------------
+
+_TRANSCRIPT_DIR = Path(__file__).resolve().parent / "fixtures" / "transcripts"
+_TRANSCRIPTS = sorted(_TRANSCRIPT_DIR.glob("*.json"))
+
+
+def test_client_transcript_fixtures_exist() -> None:
+    assert _TRANSCRIPTS, "no captured client transcripts under tests/fixtures/transcripts"
+
+
+@pytest.mark.parametrize("transcript_path", _TRANSCRIPTS, ids=lambda p: p.stem)
+def test_real_client_transcript_replays_offline(tmp_path: Path, transcript_path: Path) -> None:
+    from agent_firewall.policy import load_policy
+
+    transcript = json.loads(transcript_path.read_text(encoding="utf-8"))
+    assert transcript["schema"] == "af-client-transcript/1"
+    wire = transcript["wire"]
+    client_frames = [entry["line"].encode("utf-8") + b"\n" for entry in wire if entry["dir"] == "c2p"]
+    expected = [json.loads(entry["line"]) for entry in wire if entry["dir"] == "p2c"]
+
+    counter_file = tmp_path / "counters.json"
+    policy = load_policy(Path(__file__).resolve().parents[1] / "examples" / "policy.json")
+    launch = _make_launch(tmp_path, ["--mode", "notes", "--counter-file", str(counter_file)])
+    lock = _make_lock(policy, launch)
+    run_id = "transcript_replay"
+    sup = FileSupervisor(
+        tmp_path / "sup.db",
+        run_id=run_id,
+        policy_sha256=policy.policy_sha256,
+        lock_sha256=lock.lock_sha256,
+    )
+    cfg = ProxyConfig(
+        policy=policy,
+        lock=lock,
+        launch=launch,
+        trace_path=tmp_path / "trace.jsonl",
+        journal_path=tmp_path / "decisions.jsonl",
+        run_id=run_id,
+        supervisor=sup,
+    )
+    res, responses = run_scripted_session(cfg, client_frames)
+
+    # Exactly what the real client saw, including the visible tool list and denials.
+    assert responses == expected
+    assert res.closed_cleanly is True
+    assert res.tainted is transcript["verify"]["tainted"]
+
+    # The child's own counters, independent of the proxy's bookkeeping.
+    counters = json.loads(counter_file.read_text(encoding="utf-8"))
+    assert counters == transcript["child_counters"]
+    assert res.calls_dispatched == counters["total"]
+
+    ver = verify_journal_and_trace(tmp_path / "decisions.jsonl", tmp_path / "trace.jsonl", sup.get_checkpoint())
+    assert ver.ok is True, ver.details
+    assert ver.policy_compliant is transcript["verify"]["policy_compliant"]
+    assert ver.record_count == transcript["verify"]["record_count"]
+    assert ver.trace_count == transcript["verify"]["trace_count"]
