@@ -1,0 +1,122 @@
+{
+  "schema": "af-client-transcript/1",
+  "captured_on": "2026-12-20",
+  "client": {
+    "name": "MCP Python SDK (mcp)",
+    "version": "1.28.1",
+    "latest_protocol_version": "2025-11-25",
+    "api": "mcp.client.stdio.stdio_client + mcp.ClientSession"
+  },
+  "proxy": {
+    "package": "agent-firewall-core",
+    "version": "1.0.0"
+  },
+  "host": {
+    "os": "Windows",
+    "release": "11",
+    "python": "3.12.10"
+  },
+  "scenario": "demo notes server behind examples/policy.json (read_only preset, 40 advertised tools, 2 reviewed); initialize; tools/list; tools/call search (allowed); tools/call read (allowed untrusted_read, taints the run); tools/call send (hidden tool, denied before dispatch); tools/call read with path '../outside.txt' (denied before dispatch); client close",
+  "observations": [
+    {
+      "step": "initialize",
+      "protocolVersion": "2025-11-25"
+    },
+    {
+      "step": "tools/list",
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    {
+      "step": "tools/call search",
+      "isError": false
+    },
+    {
+      "step": "tools/call read",
+      "isError": false
+    },
+    {
+      "step": "tools/call send",
+      "error_code": -32001
+    },
+    {
+      "step": "tools/call read",
+      "error_code": -32001
+    }
+  ],
+  "wire": [
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcp\",\"version\":\"0.1.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}"
+    },
+    {
+      "dir": "p2c",
+      "line": "{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"notes\",\"version\":\"pinned\"}}}"
+    },
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"notifications/initialized\",\"jsonrpc\":\"2.0\"}"
+    },
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"tools/list\",\"jsonrpc\":\"2.0\",\"id\":1}"
+    },
+    {
+      "dir": "p2c",
+      "line": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":\"read\",\"description\":\"Read a local note by relative path.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Relative note path.\"}},\"required\":[\"path\"],\"additionalProperties\":false}},{\"name\":\"search\",\"description\":\"Search local notes by query string.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\",\"description\":\"Search query string.\"}},\"required\":[\"query\"],\"additionalProperties\":false}}]}}"
+    },
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"tools/call\",\"params\":{\"name\":\"search\",\"arguments\":{\"query\":\"alpha\"}},\"jsonrpc\":\"2.0\",\"id\":2}"
+    },
+    {
+      "dir": "p2c",
+      "line": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Search results for: alpha\"}]}}"
+    },
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"tools/call\",\"params\":{\"name\":\"read\",\"arguments\":{\"path\":\"notes/alpha.txt\"}},\"jsonrpc\":\"2.0\",\"id\":3}"
+    },
+    {
+      "dir": "p2c",
+      "line": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Note contents of notes/alpha.txt: deterministic local note body.\"}]}}"
+    },
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"tools/call\",\"params\":{\"name\":\"send\",\"arguments\":{\"body\":\"synthetic outbound body\"}},\"jsonrpc\":\"2.0\",\"id\":4}"
+    },
+    {
+      "dir": "p2c",
+      "line": "{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32001,\"message\":\"Policy denied\"}}"
+    },
+    {
+      "dir": "c2p",
+      "line": "{\"method\":\"tools/call\",\"params\":{\"name\":\"read\",\"arguments\":{\"path\":\"../outside.txt\"}},\"jsonrpc\":\"2.0\",\"id\":5}"
+    },
+    {
+      "dir": "p2c",
+      "line": "{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32001,\"message\":\"Policy denied\"}}"
+    }
+  ],
+  "child_counters": {
+    "total": 2,
+    "by_tool": {
+      "read": 1,
+      "search": 1
+    },
+    "resources": {}
+  },
+  "verify": {
+    "closed": true,
+    "integrity_verified": true,
+    "policy_compliant": false,
+    "release_allowed": false,
+    "reason_code": "POLICY_REJECTED",
+    "record_count": 13,
+    "trace_count": 4,
+    "tainted": true
+  },
+  "verify_exit_code": 1
+}
