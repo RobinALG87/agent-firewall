@@ -17,8 +17,41 @@ permissions:
   contents: read
 
 jobs:
+  ci-gate:
+    # Nothing is built or published unless the full CI workflow (all OS / Python
+    # jobs, evidence integration, static analysis, clean-wheel smoke test) is green
+    # for exactly this commit on main. If CI is still running when the release is
+    # published, this job fails; re-run the release workflow once CI is green.
+    name: Require green CI for the release commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Require a green CI run for this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -I -S .github/release_gate.py
+          --repo "${{ github.repository }}"
+          --sha "${{ github.sha }}"
+          --branch main
+          --workflow ci.yml
+
   build:
     name: Test, build and verify distribution
+    needs: ci-gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
