@@ -20,7 +20,7 @@ Pin [MCP 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/ba
 - On any mismatch the CLI exits 2 with `AF_ERROR:<CODE>`, nothing is spawned and the trace and journal are not modified. The journal is never truncated automatically. (A supervisor state file given with a new path may already have been created at that point.)
 - Once open, each journal and trace append is guarded by a short exclusive OS lock and a file-size check; a second writer is refused with `JOURNAL_CONCURRENT_WRITER` / `TRACE_CONCURRENT_WRITER` and the session closes unclean (see [EVIDENCE.md](EVIDENCE.md)).
 
-The writers create missing files and parent directories (owner-only file mode on POSIX in the current source; not run there).
+The writers create missing files and parent directories (owner-only file mode `0o600` on POSIX, checked by the test suite on Ubuntu and macOS in CI).
 
 - Use a new trace, journal and supervisor-state path, and a new run id, for every run. The one deliberate exception is resuming a supervised run on the same run id (for example after `--keep-run-open`): the files then match the checkpoint and are appended to.
 - A reused trace or journal is refused (see above). Observed on Windows 11 / CPython 3.12: a second run with a new run id and the first run's trace and journal exits 2 with `RUN_ID_MISMATCH`; the first run's trace alone gives `TRACE_CHECKPOINT_MISMATCH`; a journal shortened by one record gives `JOURNAL_CHECKPOINT_MISMATCH`; all with the files unchanged.
